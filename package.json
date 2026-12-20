@@ -1,0 +1,13 @@
+{
+  "name": "fitness-coach",
+  "version": "0.1.0",
+  "private": true,
+  "description": "暖纸风健身教练工作台：周计划、逐组训练日志、身体数据、PR 榜、训练容量自动计算与 BMI 联动，记录托管在 GitHub 的 data/records.json。",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:core": "node --test tests/core.test.js",
+    "test:e2e": "node tests/e2e.mjs",
+    "check": "node --check core.js && node --check bmi-tool.js && node --check app.js"
+  },
+  "license": "MIT"
+}
