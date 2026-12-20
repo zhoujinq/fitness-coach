@@ -1,0 +1,1145 @@
+{
+  "schema": 1,
+  "meta": {
+    "app": "fitness-coach",
+    "version": "0.1.0",
+    "updatedAt": "2026-12-20T09:00:00+08:00",
+    "demo": true,
+    "note": "包含演示训练日志与演示围度记录，可在页面一键清空后开始正式记录。"
+  },
+  "profile": {
+    "name": "Gavin",
+    "sex": "male",
+    "age": 22,
+    "heightCm": 172,
+    "weightKg": 57,
+    "bodyFatPct": 15,
+    "goal": "增肌增力：上半身优先，兼顾腿与握力",
+    "level": "新手",
+    "weeklyGoal": 3,
+    "focus": [
+      "胸",
+      "肩",
+      "二头",
+      "三头",
+      "大腿",
+      "握力"
+    ],
+    "note": "身高按 172 cm 建档（原输入 72 cm 视为笔误，可修改）；体脂约 15%，肌肉量偏少，目标稳步增重并提升上肢与握力。"
+  },
+  "exercises": [
+    {
+      "id": "squat",
+      "name": "深蹲",
+      "muscle": "大腿 / 臀",
+      "group": "leg",
+      "type": "reps",
+      "prMode": "e1rm",
+      "equipment": "哑铃或自重",
+      "primary": true,
+      "tip": "髋部向后坐，膝盖对齐脚尖；双手持哑铃时，负重填两只合计。"
+    },
+    {
+      "id": "horse_stance",
+      "name": "四匹马静态深蹲",
+      "muscle": "大腿",
+      "group": "leg",
+      "type": "hold",
+      "prMode": "hold",
+      "equipment": "自重",
+      "primary": true,
+      "tip": "保留你的原动作名；膝髋稳定，记录单组保持秒数。"
+    },
+    {
+      "id": "curl",
+      "name": "哑铃弯举",
+      "muscle": "二头",
+      "group": "biceps",
+      "type": "reps",
+      "prMode": "e1rm",
+      "equipment": "哑铃",
+      "primary": true,
+      "tip": "大臂贴近身体，不借力摆动；双手各持一只哑铃时，负重填两只合计。"
+    },
+    {
+      "id": "lateral_raise",
+      "name": "侧平举",
+      "muscle": "肩",
+      "group": "shoulder",
+      "type": "reps",
+      "prMode": "e1rm",
+      "equipment": "哑铃",
+      "primary": true,
+      "tip": "小重量慢速，抬到与肩同高即可；负重填两只合计。"
+    },
+    {
+      "id": "gripper",
+      "name": "捏握力器",
+      "muscle": "前臂 / 握力",
+      "group": "grip",
+      "type": "reps",
+      "prMode": "reps",
+      "equipment": "握力器",
+      "primary": true,
+      "tip": "每手分别完成或轮换，记录每手次数；负重填 0，不参与 kg 容量。"
+    },
+    {
+      "id": "pushup",
+      "name": "俯卧撑",
+      "muscle": "胸 / 三头",
+      "group": "chest",
+      "type": "reps",
+      "prMode": "reps",
+      "equipment": "自重",
+      "primary": false,
+      "tip": "补胸与三头；身体成直线，做不动可跪姿或上斜。"
+    },
+    {
+      "id": "bench_dip",
+      "name": "凳上臂屈伸",
+      "muscle": "三头",
+      "group": "triceps",
+      "type": "reps",
+      "prMode": "reps",
+      "equipment": "椅面 / 床沿",
+      "primary": false,
+      "tip": "补三头；肘部向后、不耸肩，肩不适换窄距俯卧撑。"
+    },
+    {
+      "id": "situp",
+      "name": "仰卧起坐",
+      "muscle": "核心",
+      "group": "core",
+      "type": "reps",
+      "prMode": "reps",
+      "equipment": "自重",
+      "primary": false,
+      "optional": true,
+      "tip": "偶尔做；不要用猛甩代偿。"
+    }
+  ],
+  "plan": [
+    {
+      "id": "dayA",
+      "day": "周一",
+      "weekday": 1,
+      "title": "全身 A · 推力 + 腿",
+      "focus": "胸 / 肩 / 二头 / 大腿 / 握力",
+      "duration": "约 40 分钟",
+      "items": [
+        {
+          "exerciseId": "squat",
+          "sets": 4,
+          "repMin": 8,
+          "repMax": 12,
+          "restSec": 90,
+          "loadHint": "自重或哑铃 12–16 kg（总重）",
+          "note": "腿部主项，慢而稳"
+        },
+        {
+          "exerciseId": "pushup",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "restSec": 75,
+          "loadHint": "自重；做不动改跪姿",
+          "note": "补胸与三头"
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": 3,
+          "repMin": 12,
+          "repMax": 15,
+          "restSec": 60,
+          "loadHint": "哑铃 2×2–4 kg（总 4–8 kg）",
+          "note": "肩部宽度"
+        },
+        {
+          "exerciseId": "curl",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 12,
+          "restSec": 60,
+          "loadHint": "哑铃 2×4–6 kg（总 8–12 kg）",
+          "note": "二头主项"
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": 3,
+          "repMin": 12,
+          "repMax": 15,
+          "restSec": 45,
+          "loadHint": "每手 12–15 次",
+          "note": "握力主项"
+        },
+        {
+          "exerciseId": "situp",
+          "sets": 2,
+          "repMin": 12,
+          "repMax": 15,
+          "restSec": 45,
+          "loadHint": "自重",
+          "note": "可选，状态好再练",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "dayB",
+      "day": "周三",
+      "weekday": 3,
+      "title": "腿 + 手臂 + 握力",
+      "focus": "大腿 / 二头 / 三头 / 肩 / 握力",
+      "duration": "约 35 分钟",
+      "items": [
+        {
+          "exerciseId": "horse_stance",
+          "sets": 3,
+          "targetSec": 45,
+          "targetSecMax": 60,
+          "restSec": 75,
+          "loadHint": "自重保持 45–60 秒",
+          "note": "腿部等长耐力，记秒数"
+        },
+        {
+          "exerciseId": "squat",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 12,
+          "restSec": 90,
+          "loadHint": "比周一轻 2–4 kg",
+          "note": "轻重量技术与泵感"
+        },
+        {
+          "exerciseId": "curl",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 12,
+          "restSec": 60,
+          "loadHint": "同周一",
+          "note": "二头第二练"
+        },
+        {
+          "exerciseId": "bench_dip",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "restSec": 60,
+          "loadHint": "自重；屈膝降低难度",
+          "note": "补三头"
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": 3,
+          "repMin": 12,
+          "repMax": 15,
+          "restSec": 60,
+          "loadHint": "同周一",
+          "note": "肩部第二练"
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": 3,
+          "repMin": 15,
+          "repMax": 18,
+          "restSec": 45,
+          "loadHint": "每手 15–18 次",
+          "note": "握力耐力"
+        }
+      ]
+    },
+    {
+      "id": "dayC",
+      "day": "周六",
+      "weekday": 6,
+      "title": "全身 C · 胸肩 + 腿",
+      "focus": "胸 / 腿 / 肩 / 二头 / 握力",
+      "duration": "约 40 分钟",
+      "items": [
+        {
+          "exerciseId": "squat",
+          "sets": 4,
+          "repMin": 8,
+          "repMax": 12,
+          "restSec": 90,
+          "loadHint": "同周一或 +2 kg",
+          "note": "腿主项"
+        },
+        {
+          "exerciseId": "pushup",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 15,
+          "restSec": 75,
+          "loadHint": "自重；可垫高脚加难度",
+          "note": "胸第二练"
+        },
+        {
+          "exerciseId": "horse_stance",
+          "sets": 2,
+          "targetSec": 50,
+          "targetSecMax": 60,
+          "restSec": 60,
+          "loadHint": "自重保持 50–60 秒",
+          "note": "腿部静态收尾"
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": 3,
+          "repMin": 12,
+          "repMax": 15,
+          "restSec": 60,
+          "loadHint": "同周一",
+          "note": "肩第三练"
+        },
+        {
+          "exerciseId": "curl",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 12,
+          "restSec": 60,
+          "loadHint": "同周一",
+          "note": "二头第三练"
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": 3,
+          "repMin": 12,
+          "repMax": 15,
+          "restSec": 45,
+          "loadHint": "每手 12–15 次",
+          "note": "握力"
+        }
+      ]
+    }
+  ],
+  "logs": [
+    {
+      "id": "demo-2026-12-07",
+      "date": "2026-12-07",
+      "dayId": "dayA",
+      "title": "全身 A · 推力 + 腿",
+      "demo": true,
+      "note": "演示记录：找动作感觉",
+      "exercises": [
+        {
+          "exerciseId": "squat",
+          "sets": [
+            {
+              "weight": 12,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 12,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 12,
+              "reps": 9,
+              "sec": 0
+            },
+            {
+              "weight": 12,
+              "reps": 8,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "pushup",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 8,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 8,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 7,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": [
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 11,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "curl",
+          "sets": [
+            {
+              "weight": 8,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 8,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 8,
+              "reps": 9,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 11,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "situp",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 12,
+              "sec": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-2026-12-09",
+      "date": "2026-12-09",
+      "dayId": "dayB",
+      "title": "腿 + 手臂 + 握力",
+      "demo": true,
+      "note": "演示记录：第一次加入静态深蹲",
+      "exercises": [
+        {
+          "exerciseId": "horse_stance",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 40
+            },
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 40
+            },
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 38
+            }
+          ]
+        },
+        {
+          "exerciseId": "squat",
+          "sets": [
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "curl",
+          "sets": [
+            {
+              "weight": 8,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 8,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 8,
+              "reps": 10,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "bench_dip",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 8,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 8,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 7,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": [
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 15,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 15,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 14,
+              "sec": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-2026-12-12",
+      "date": "2026-12-12",
+      "dayId": "dayC",
+      "title": "全身 C · 胸肩 + 腿",
+      "demo": true,
+      "note": "演示记录：多项刷新",
+      "exercises": [
+        {
+          "exerciseId": "squat",
+          "sets": [
+            {
+              "weight": 12,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 12,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 12,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 12,
+              "reps": 9,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "pushup",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 9,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 9,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "horse_stance",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 45
+            },
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 42
+            }
+          ]
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": [
+            {
+              "weight": 4,
+              "reps": 13,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "curl",
+          "sets": [
+            {
+              "weight": 8,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 8,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 8,
+              "reps": 10,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 14,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 13,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 12,
+              "sec": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-2026-12-14",
+      "date": "2026-12-14",
+      "dayId": "dayA",
+      "title": "全身 A · 推力 + 腿",
+      "demo": true,
+      "note": "演示记录：深蹲加到 14 kg",
+      "exercises": [
+        {
+          "exerciseId": "squat",
+          "sets": [
+            {
+              "weight": 14,
+              "reps": 9,
+              "sec": 0
+            },
+            {
+              "weight": 14,
+              "reps": 9,
+              "sec": 0
+            },
+            {
+              "weight": 14,
+              "reps": 8,
+              "sec": 0
+            },
+            {
+              "weight": 14,
+              "reps": 8,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "pushup",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 9,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": [
+            {
+              "weight": 4,
+              "reps": 14,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 13,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "curl",
+          "sets": [
+            {
+              "weight": 10,
+              "reps": 8,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 8,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 7,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 15,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 14,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 13,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "situp",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 15,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 14,
+              "sec": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-2026-12-16",
+      "date": "2026-12-16",
+      "dayId": "dayB",
+      "title": "腿 + 手臂 + 握力",
+      "demo": true,
+      "note": "演示记录：马步破 50 秒",
+      "exercises": [
+        {
+          "exerciseId": "horse_stance",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 50
+            },
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 48
+            },
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 45
+            }
+          ]
+        },
+        {
+          "exerciseId": "squat",
+          "sets": [
+            {
+              "weight": 12,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 12,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 12,
+              "reps": 10,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "curl",
+          "sets": [
+            {
+              "weight": 10,
+              "reps": 9,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 8,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 8,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "bench_dip",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 9,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 8,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": [
+            {
+              "weight": 4,
+              "reps": 13,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 13,
+              "sec": 0
+            },
+            {
+              "weight": 4,
+              "reps": 12,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 16,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 15,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 14,
+              "sec": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-2026-12-19",
+      "date": "2026-12-19",
+      "dayId": "dayC",
+      "title": "全身 C · 胸肩 + 腿",
+      "demo": true,
+      "note": "演示记录：本周收尾，继续渐进",
+      "exercises": [
+        {
+          "exerciseId": "squat",
+          "sets": [
+            {
+              "weight": 14,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 14,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 14,
+              "reps": 9,
+              "sec": 0
+            },
+            {
+              "weight": 14,
+              "reps": 8,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "pushup",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 10,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "horse_stance",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 55
+            },
+            {
+              "weight": 0,
+              "reps": 0,
+              "sec": 50
+            }
+          ]
+        },
+        {
+          "exerciseId": "lateral_raise",
+          "sets": [
+            {
+              "weight": 5,
+              "reps": 12,
+              "sec": 0
+            },
+            {
+              "weight": 5,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 5,
+              "reps": 10,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "curl",
+          "sets": [
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 9,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 8,
+              "sec": 0
+            }
+          ]
+        },
+        {
+          "exerciseId": "gripper",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 17,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 16,
+              "sec": 0
+            },
+            {
+              "weight": 0,
+              "reps": 15,
+              "sec": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "measurements": [
+    {
+      "id": "demo-m-2026-10-20",
+      "date": "2026-10-20",
+      "demo": true,
+      "weightKg": 56.2,
+      "bodyFatPct": 15.8,
+      "chest": 86,
+      "shoulder": 112,
+      "arm": 28.5,
+      "waist": 72,
+      "thigh": 50,
+      "calf": 34.5,
+      "note": "演示月度记录"
+    },
+    {
+      "id": "demo-m-2026-11-20",
+      "date": "2026-11-20",
+      "demo": true,
+      "weightKg": 56.6,
+      "bodyFatPct": 15.4,
+      "chest": 87,
+      "shoulder": 112.5,
+      "arm": 29,
+      "waist": 72.5,
+      "thigh": 50.5,
+      "calf": 34.8,
+      "note": "演示月度记录"
+    },
+    {
+      "id": "m-2026-12-20-baseline",
+      "date": "2026-12-20",
+      "demo": false,
+      "weightKg": 57,
+      "bodyFatPct": 15,
+      "chest": null,
+      "shoulder": null,
+      "arm": null,
+      "waist": null,
+      "thigh": null,
+      "calf": null,
+      "note": "初始档案：172 cm / 57 kg / 体脂约 15%，围度待补测"
+    }
+  ],
+  "settings": {
+    "units": "metric"
+  }
+}
