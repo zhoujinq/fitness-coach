@@ -98,6 +98,28 @@ async function main() {
   await send('Network.setBlockedURLs', { urls: ['https://api.github.com/*', 'https://raw.githubusercontent.com/*'] }, sessionId);
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
 
+  // Freeze the page clock at the fixture date the seed demo data was written for.
+  // The seed (core.js buildSeedRecords) pins demo logs to 2026-12-07..12-19 and the baseline
+  // body measurement to 2026-12-20 (a Sunday, same week); assertions like "本周完成 3/3",
+  // "周容量 2,613 kg" and "new measurement merges with baseline date" only hold when "today"
+  // is 2026-12-20. Pinning the clock here keeps E2E deterministic forever without changing
+  // product code or the dated seed. Override with FC_E2E_TODAY=YYYY-MM-DD for time-travel checks.
+  const E2E_TODAY = process.env.FC_E2E_TODAY || '2026-12-20';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(E2E_TODAY)) throw new Error('FC_E2E_TODAY must be YYYY-MM-DD, got ' + E2E_TODAY);
+  const [fy, fm, fd] = E2E_TODAY.split('-').map(Number);
+  const fixedNow = new Date(fy, fm - 1, fd, 12, 0, 0, 0).getTime(); // local noon, immune to TZ edges
+  const clockScript = '(() => {\n' +
+    '  const RealDate = Date;\n' +
+    '  const FIXED = ' + fixedNow + ';\n' +
+    '  class FrozenDate extends RealDate {\n' +
+    '    constructor(...args) { if (args.length === 0) super(FIXED); else super(...args); }\n' +
+    '    static now() { return FIXED; }\n' +
+    '  }\n' +
+    '  Object.defineProperty(window, "Date", { value: FrozenDate, writable: true, configurable: true });\n' +
+    '})();';
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: clockScript }, sessionId);
+  console.log('   E2E page clock frozen at', E2E_TODAY, '12:00 local');
+
   async function evalJs(expression) {
     const res = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true }, sessionId);
     if (res.exceptionDetails) {
