@@ -1,4 +1,4 @@
-/* Fitness Coach v0.1.0 — pure logic, seed data and GitHub Contents API helpers.
+/* Fitness Coach v0.1.1 — pure logic, seed data and GitHub Contents API helpers.
    Works as a browser global (window.FitnessCore) and as a CommonJS module for Node tests. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const APP_VERSION = '0.1.0';
+  const APP_VERSION = '0.1.1';
   const SCHEMA_VERSION = 1;
   const STORAGE_KEYS = {
     records: 'fitness-coach-records-v1',
@@ -260,6 +260,13 @@
     if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return new Date(NaN);
     return new Date(parts[0], parts[1] - 1, parts[2]);
   }
+  /** True only for real calendar dates written as YYYY-MM-DD (rejects 2026-13-45, 2026-02-30). */
+  function isValidDateStr(dateStr) {
+    if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+    const parts = dateStr.split('-').map(Number);
+    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    return dt.getFullYear() === parts[0] && dt.getMonth() === parts[1] - 1 && dt.getDate() === parts[2];
+  }
   function addDaysStr(dateStr, days) {
     const dt = parseDate(dateStr);
     dt.setDate(dt.getDate() + days);
@@ -294,7 +301,7 @@
     const weeks = new Set();
     for (let i = -5; i <= 1; i++) weeks.add(addDaysStr(current, i * 7));
     ((records && records.logs) || []).forEach(l => {
-      if (l && /^\d{4}-\d{2}-\d{2}$/.test(l.date || '')) weeks.add(startOfWeek(l.date));
+      if (l && isValidDateStr(l.date)) weeks.add(startOfWeek(l.date));
     });
     return Array.from(weeks).sort().reverse();
   }
@@ -305,6 +312,11 @@
   const num = v => {
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
+  };
+  /** Finite and >= 0 stays; negative, NaN, Infinity and non-numeric text become 0. */
+  const nonNeg = v => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 0;
   };
   function roundTo(v, digits) {
     const f = Math.pow(10, digits);
@@ -334,21 +346,23 @@
 
   /** A single set's training volume in kg (weight × reps; holds and bodyweight = 0). */
   function setVolume(exercise, item) {
-    if (!exercise || exercise.type === 'hold') return 0;
-    return num(item && item.weight) * num(item && item.reps);
+    if (!exercise || exercise.type === 'hold' || !item || typeof item !== 'object') return 0;
+    const vol = nonNeg(item.weight) * nonNeg(item.reps);
+    return Number.isFinite(vol) ? vol : 0;
   }
 
   /** PR metric for a set, based on the exercise's fixed prMode. */
   function setMetric(exercise, item) {
     if (!exercise) return { value: 0, unit: '', kind: 'none', label: '—' };
-    const it = item || {};
+    const it = item && typeof item === 'object' ? item : {};
     if (exercise.prMode === 'hold') {
-      return { value: num(it.sec), unit: '秒', kind: 'hold', label: '单组时长' };
+      return { value: nonNeg(it.sec), unit: '秒', kind: 'hold', label: '单组时长' };
     }
     if (exercise.prMode === 'reps') {
-      return { value: num(it.reps), unit: '次', kind: 'reps', label: '单组次数' };
+      return { value: nonNeg(it.reps), unit: '次', kind: 'reps', label: '单组次数' };
     }
-    const value = round1(epley1RM(it.weight, it.reps));
+    const raw = epley1RM(nonNeg(it.weight), nonNeg(it.reps));
+    const value = Number.isFinite(raw) ? round1(raw) : 0;
     return { value: value, unit: 'kg', kind: 'e1rm', label: '估算 1RM' };
   }
 
@@ -362,7 +376,8 @@
   }
 
   function _sortedLogs(records) {
-    return ((records && records.logs) || [])
+    return (records && Array.isArray(records.logs) ? records.logs : [])
+      .filter(log => log && typeof log === 'object')
       .map((log, idx) => ({ log: log, idx: idx }))
       .sort((a, b) => {
         const da = a.log.date || '';
@@ -385,11 +400,13 @@
     const logs = _sortedLogs(records);
 
     logs.forEach(log => {
-      (log.exercises || []).forEach(block => {
+      (Array.isArray(log.exercises) ? log.exercises : []).forEach(block => {
+        if (!block || typeof block !== 'object') return;
         const exercise = getExercise(records, block.exerciseId);
         if (!exercise) return;
         const sessionValues = [];
-        (block.sets || []).forEach((item, setIndex) => {
+        (Array.isArray(block.sets) ? block.sets : []).forEach((item, setIndex) => {
+          if (!item || typeof item !== 'object') return;
           const metric = setMetric(exercise, item);
           if (!(metric.value > 0)) return;
           sessionValues.push(metric.value);
@@ -405,7 +422,7 @@
               exerciseId: exercise.id, value: metric.value, unit: metric.unit,
               kind: metric.kind, metricKind: metric.kind, label: metric.label,
               date: log.date, logId: log.id, setIndex: setIndex,
-              weight: num(item.weight), reps: num(item.reps), sec: num(item.sec),
+              weight: nonNeg(item.weight), reps: nonNeg(item.reps), sec: nonNeg(item.sec),
               baselineDate: log.date, breakthroughs: 0, lastBreakthroughDate: null
             };
           } else if (metric.value > prevBest.value + 1e-9) {
@@ -419,16 +436,16 @@
             prevBest.date = log.date;
             prevBest.logId = log.id;
             prevBest.setIndex = setIndex;
-            prevBest.weight = num(item.weight);
-            prevBest.reps = num(item.reps);
-            prevBest.sec = num(item.sec);
+            prevBest.weight = nonNeg(item.weight);
+            prevBest.reps = nonNeg(item.reps);
+            prevBest.sec = nonNeg(item.sec);
             prevBest.breakthroughs += 1;
             prevBest.lastBreakthroughDate = log.date;
             breakthroughs.push({
               key: key, logId: log.id, exerciseId: exercise.id, exerciseName: exercise.name,
               date: log.date, setIndex: setIndex, value: metric.value,
               prev: flags[key].prev, delta: delta, unit: metric.unit, metricKind: metric.kind,
-              weight: num(item.weight), reps: num(item.reps), sec: num(item.sec)
+              weight: nonNeg(item.weight), reps: nonNeg(item.reps), sec: nonNeg(item.sec)
             });
           } else {
             flags[key] = {
@@ -463,7 +480,7 @@
 
   function summarizeWeek(records, weekStart, prAnalysis) {
     const pr = prAnalysis || analyzePRs(records);
-    const logs = _sortedLogs(records).filter(l => l.date && startOfWeek(l.date) === weekStart);
+    const logs = _sortedLogs(records).filter(l => isValidDateStr(l.date) && startOfWeek(l.date) === weekStart);
     const totals = {
       weekStart: weekStart,
       weekEnd: addDaysStr(weekStart, 6),
@@ -472,25 +489,27 @@
       byExercise: {}, logs: logs, logIds: logs.map(l => l.id)
     };
     logs.forEach(log => {
-      (log.exercises || []).forEach(block => {
+      (Array.isArray(log.exercises) ? log.exercises : []).forEach(block => {
+        if (!block || typeof block !== 'object') return;
         const ex = getExercise(records, block.exerciseId);
         if (!ex) return;
         if (!totals.byExercise[ex.id]) {
           totals.byExercise[ex.id] = { exerciseId: ex.id, sets: 0, volume: 0, reps: 0, holdSec: 0 };
         }
         const bucket = totals.byExercise[ex.id];
-        (block.sets || []).forEach((item, setIndex) => {
+        (Array.isArray(block.sets) ? block.sets : []).forEach((item, setIndex) => {
+          if (!item || typeof item !== 'object') return;
           const vol = setVolume(ex, item);
           totals.sets += 1;
           totals.volume += vol;
           bucket.sets += 1;
           bucket.volume += vol;
           if (ex.type === 'hold') {
-            totals.holdSec += num(item.sec);
-            bucket.holdSec += num(item.sec);
+            totals.holdSec += nonNeg(item.sec);
+            bucket.holdSec += nonNeg(item.sec);
           } else {
-            totals.reps += num(item.reps);
-            bucket.reps += num(item.reps);
+            totals.reps += nonNeg(item.reps);
+            bucket.reps += nonNeg(item.reps);
           }
           const flag = pr.flags[log.id + '|' + ex.id + '|' + setIndex];
           if (flag && flag.isBreakthrough) totals.breakthroughs += 1;
@@ -509,7 +528,7 @@
     const byWeek = {};
     const weeks = new Set();
     ((records && records.logs) || []).forEach(l => {
-      if (l && l.date) weeks.add(startOfWeek(l.date));
+      if (l && typeof l === 'object' && isValidDateStr(l.date)) weeks.add(startOfWeek(l.date));
     });
     Array.from(weeks).sort().forEach(w => { byWeek[w] = summarizeWeek(records, w, pr); });
     return { byWeek: byWeek, weeks: Array.from(weeks).sort() };
@@ -519,7 +538,8 @@
    * 6. 身体数据与 BMI
    * ------------------------------------------------------------------ */
   function sortedMeasurements(records) {
-    return ((records && records.measurements) || []).slice().sort((a, b) => {
+    return (records && Array.isArray(records.measurements) ? records.measurements : [])
+      .filter(m => m && typeof m === 'object').slice().sort((a, b) => {
       if (a.date === b.date) return String(a.id).localeCompare(String(b.id));
       return a.date < b.date ? -1 : 1;
     });
@@ -549,7 +569,8 @@
     const h = num(heightCm) / 100;
     const w = num(weightKg);
     if (!(h > 0) || !(w > 0)) return 0;
-    return w / (h * h);
+    const bmi = w / (h * h);
+    return Number.isFinite(bmi) ? bmi : 0;
   }
 
   const BMI_CATS = {
@@ -616,14 +637,14 @@
     const logs = _sortedLogs(records);
     for (let i = logs.length - 1; i >= 0; i--) {
       const log = logs[i];
-      const block = (log.exercises || []).find(b => b.exerciseId === exerciseId);
-      if (block && (block.sets || []).length) return { log: log, block: block };
+      const block = (Array.isArray(log.exercises) ? log.exercises : []).find(b => b && typeof b === 'object' && b.exerciseId === exerciseId);
+      if (block && Array.isArray(block.sets) && block.sets.length) return { log: log, block: block };
     }
     return null;
   }
 
   function topSet(exercise, block) {
-    const scored = (block.sets || []).map((item, index) => ({
+    const scored = (block && Array.isArray(block.sets) ? block.sets : []).map((item, index) => ({
       item: item, index: index, metric: setMetric(exercise, item)
     })).filter(x => x.metric.value > 0);
     if (!scored.length) return null;
@@ -698,7 +719,7 @@
   function nextPlanDay(records, weekStart) {
     const plan = (records && records.plan) || [];
     if (!plan.length) return null;
-    const weekLogs = ((records && records.logs) || []).filter(l => l.date && startOfWeek(l.date) === weekStart);
+    const weekLogs = (records && Array.isArray(records.logs) ? records.logs : []).filter(l => l && typeof l === 'object' && isValidDateStr(l.date) && startOfWeek(l.date) === weekStart);
     const doneDayIds = new Set(weekLogs.map(l => l.dayId));
     const pending = plan.find(d => !doneDayIds.has(d.id));
     if (pending) return { day: pending, isNextWeek: false, doneCount: doneDayIds.size };
@@ -871,6 +892,117 @@
     return copy;
   }
 
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
+  /* Upper bounds for one stored set / body field. Values above these are treated as corrupt. */
+  const SET_LIMITS = { weight: 1000, reps: 10000, sec: 86400 };
+  const BODY_LIMITS = {
+    weightKg: [20, 400], bodyFatPct: [2, 70],
+    chest: [10, 250], shoulder: [10, 250], arm: [10, 250],
+    waist: [10, 250], thigh: [10, 250], calf: [10, 250]
+  };
+
+  function cleanSetNumber(v, max) {
+    if (v === null || v === undefined || v === '') return 0;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return n > max ? max : n;
+  }
+
+  /**
+   * Repair a structurally valid records object that came from localStorage, an imported
+   * file or GitHub: drop null / non-object entries, force nested lists to arrays, turn
+   * negative, non-numeric or absurd set values into safe numbers, blank impossible dates.
+   * Returns a new object and leaves the input untouched. Call validateRecords first.
+   */
+  function normalizeRecords(input) {
+    const copy = JSON.parse(JSON.stringify(input));
+    let repaired = 0;
+    const bump = () => { repaired += 1; };
+
+    const exercises = copy.exercises.filter(e => {
+      if (isObj(e) && typeof e.id === 'string' && e.id) return true;
+      bump(); return false;
+    });
+    copy.exercises = exercises.length ? exercises : JSON.parse(JSON.stringify(EXERCISES));
+
+    const plan = [];
+    copy.plan.forEach(day => {
+      if (!isObj(day)) { bump(); return; }
+      if (!Array.isArray(day.items)) { if (day.items !== undefined) bump(); day.items = []; }
+      const items = day.items.filter(it => {
+        if (isObj(it)) return true;
+        bump(); return false;
+      });
+      day.items = items;
+      plan.push(day);
+    });
+    copy.plan = plan.length ? plan : JSON.parse(JSON.stringify(PLAN_TEMPLATE));
+
+    const logs = [];
+    copy.logs.forEach((log, i) => {
+      if (!isObj(log)) { bump(); return; }
+      if (log.id === undefined || log.id === null || log.id === '') { log.id = 'log-repaired-' + (i + 1); bump(); }
+      else log.id = String(log.id);
+      if (log.date !== undefined && log.date !== '' && !isValidDateStr(log.date)) { log.date = ''; bump(); }
+      if (log.date === undefined) log.date = '';
+      if (!Array.isArray(log.exercises)) { if (log.exercises !== undefined && log.exercises !== null) bump(); log.exercises = []; }
+      const blocks = [];
+      log.exercises.forEach(block => {
+        if (!isObj(block)) { bump(); return; }
+        if (!Array.isArray(block.sets)) { if (block.sets !== undefined && block.sets !== null) bump(); block.sets = []; }
+        const sets = [];
+        block.sets.forEach(item => {
+          if (!isObj(item)) { bump(); return; }
+          ['weight', 'reps', 'sec'].forEach(k => {
+            if (item[k] === undefined || item[k] === null || item[k] === '') return;
+            const cleaned = cleanSetNumber(item[k], SET_LIMITS[k]);
+            if (cleaned !== item[k]) { item[k] = cleaned; bump(); }
+          });
+          sets.push(item);
+        });
+        block.sets = sets;
+        blocks.push(block);
+      });
+      log.exercises = blocks;
+      logs.push(log);
+    });
+    copy.logs = logs;
+
+    const measurements = [];
+    copy.measurements.forEach((m, i) => {
+      if (!isObj(m)) { bump(); return; }
+      if (m.id === undefined || m.id === null || m.id === '') { m.id = 'm-repaired-' + (i + 1); bump(); }
+      else m.id = String(m.id);
+      if (m.date !== undefined && m.date !== '' && !isValidDateStr(m.date)) { m.date = ''; bump(); }
+      Object.keys(BODY_LIMITS).forEach(k => {
+        const v = m[k];
+        if (v === undefined || v === null || v === '') return;
+        const n = Number(v);
+        const [lo, hi] = BODY_LIMITS[k];
+        if (!Number.isFinite(n) || n < lo || n > hi) { m[k] = null; bump(); }
+        else if (typeof v !== 'number') { m[k] = n; }
+      });
+      measurements.push(m);
+    });
+    copy.measurements = measurements;
+
+    if (copy.meta !== undefined && !isObj(copy.meta)) { copy.meta = {}; bump(); }
+    return { records: copy, repaired: repaired };
+  }
+
+  /** Normalize stored sync settings; anything that is not a plain object falls back to defaults. */
+  function normalizeSyncConfig(input) {
+    if (!isObj(input)) return null;
+    const out = {};
+    ['owner', 'repo', 'branch', 'path', 'token', 'lastSha', 'lastSyncedHash', 'lastSyncAt'].forEach(k => {
+      if (input[k] === undefined || input[k] === null) return;
+      if (typeof input[k] === 'string') out[k] = input[k];
+    });
+    if (typeof input.autoSync === 'boolean') out.autoSync = input.autoSync;
+    return out;
+  }
+
   function validateRecords(obj) {
     if (!obj || typeof obj !== 'object') return { ok: false, error: 'JSON 根节点不是对象' };
     const p = obj.profile;
@@ -989,6 +1121,7 @@
     try { records = JSON.parse(text); } catch (e) { throw cloudError('PARSE', 'records.json 不是合法 JSON'); }
     const check = validateRecords(records);
     if (!check.ok) throw cloudError('PARSE', 'records.json 结构不完整：' + check.error);
+    records = normalizeRecords(records).records;
     return {
       records: records,
       sha: data.sha,
@@ -1100,6 +1233,10 @@
     recomputeDemoFlag: recomputeDemoFlag,
     clearDemoData: clearDemoData,
     validateRecords: validateRecords,
+    normalizeRecords: normalizeRecords,
+    normalizeSyncConfig: normalizeSyncConfig,
+    isValidDateStr: isValidDateStr,
+    nonNeg: nonNeg,
     touchRecords: touchRecords,
     makeId: makeId,
     parseOwnerRepo: parseOwnerRepo,

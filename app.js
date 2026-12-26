@@ -1,4 +1,4 @@
-/* Fitness Coach v0.1.0 — UI controller, storage, logging dialogs and GitHub sync. */
+/* Fitness Coach v0.1.1 — UI controller, storage, logging dialogs and GitHub sync. */
 (function () {
   'use strict';
   const Core = window.FitnessCore;
@@ -108,7 +108,7 @@
       const raw = localStorage.getItem(Core.STORAGE_KEYS.records);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Core.validateRecords(parsed).ok) localRecords = parsed;
+        if (Core.validateRecords(parsed).ok) localRecords = Core.normalizeRecords(parsed).records;
       }
     } catch (e) { localRecords = null; }
     let localSync = null;
@@ -121,7 +121,7 @@
       branch: Core.DEFAULT_CLOUD.branch, path: Core.DEFAULT_CLOUD.path,
       token: '', autoSync: true, lastSha: null, lastSyncedHash: null, lastSyncAt: null
     };
-    syncConfig = Object.assign(defaults, localSync && typeof localSync === 'object' ? localSync : {});
+    syncConfig = Object.assign(defaults, Core.normalizeSyncConfig(localSync) || {});
     if (typeof syncConfig.autoSync !== 'boolean') syncConfig.autoSync = true;
     records = localRecords || Core.buildSeedRecords();
     if (!records.meta) records.meta = {};
@@ -1044,6 +1044,11 @@
         const rawVal = ex.type === 'hold' ? Number(raw.sec) : Number(raw.reps);
         if (!Number.isFinite(rawW) || rawW < 0) { showLogError(ex.name + ' 的负重不能为负数。'); return; }
         if (!Number.isFinite(rawVal) || rawVal < 0) { showLogError(ex.name + ' 的' + (ex.type === 'hold' ? '秒数' : '次数') + '不能为负数。'); return; }
+        if (rawW > 1000) { showLogError(ex.name + ' 的负重超过 1000 kg，请检查是否填错。'); return; }
+        if (ex.type === 'hold' ? rawVal > 86400 : rawVal > 10000) {
+          showLogError(ex.name + ' 的' + (ex.type === 'hold' ? '秒数超过 86400 秒' : '次数超过 10000 次') + '，请检查是否填错。');
+          return;
+        }
         if (!(rawVal > 0)) continue;
         const weight = Math.round(rawW * 10) / 10;
         if (ex.type === 'hold') sets.push({ weight: weight, reps: 0, sec: Math.round(rawVal * 10) / 10 });
@@ -1546,7 +1551,7 @@
         const parsed = JSON.parse(String(reader.result || ''));
         const check = Core.validateRecords(parsed);
         if (!check.ok) throw new Error(check.error);
-        records = parsed;
+        records = Core.normalizeRecords(parsed).records;
         if (!records.meta) records.meta = {};
         records.meta.version = Core.APP_VERSION;
         Core.recomputeDemoFlag(records);
@@ -1643,6 +1648,24 @@
   function bindEvents() {
     // tabs & top actions
     $$('.tab').forEach(tab => tab.addEventListener('click', () => setView(tab.dataset.view)));
+    const tablist = $('.tabs');
+    if (tablist) {
+      tablist.addEventListener('keydown', e => {
+        const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+        if (!keys.includes(e.key)) return;
+        const tabs = $$('.tab', tablist);
+        const i = tabs.indexOf(document.activeElement);
+        if (i < 0 || !tabs.length) return;
+        e.preventDefault();
+        let next = i;
+        if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+        if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+        if (e.key === 'Home') next = 0;
+        if (e.key === 'End') next = tabs.length - 1;
+        tabs[next].focus();
+        setView(tabs[next].dataset.view);
+      });
+    }
     window.addEventListener('hashchange', () => {
       const h = location.hash.replace('#', '');
       if (VIEWS.includes(h) && h !== currentView) setView(h, { updateHash: false });
