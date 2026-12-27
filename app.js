@@ -279,7 +279,7 @@
     const kpis = $('#overviewKpis');
     if (!kpis) return;
     const week = Core.summarizeWeek(records, selectedWeek, pr);
-    const goal = Number(profile.weeklyGoal) || 3;
+    const goal = Core.weeklyGoalOf(records);
     const prev = summaries.byWeek[Core.addDaysStr(selectedWeek, -7)] || null;
     const pct = prev && prev.volume > 0 ? Math.round((week.volume - prev.volume) / prev.volume * 100) : null;
     const weightDelta = Core.bodyMetricDelta(records, 'weightKg');
@@ -505,7 +505,7 @@
       bodyHtml = '<div class="log-list">' + logs.map(log => {
         let logSets = 0, logVol = 0, logBr = 0;
         const rows = [];
-        (log.exercises || []).forEach(block => {
+        (log.exercises || []).forEach((block, blockIndex) => {
           const ex = Core.getExercise(records, block.exerciseId);
           if (!ex) return;
           const sets = block.sets || [];
@@ -513,7 +513,7 @@
             const vol = Core.setVolume(ex, item);
             logSets += 1;
             logVol += vol;
-            const flag = pr.flags[log.id + '|' + ex.id + '|' + idx];
+            const flag = pr.flags[Core.prFlagKey(log.id, ex.id, blockIndex, idx)];
             if (flag && flag.isBreakthrough) logBr += 1;
             const rowCls = flag && flag.isBreakthrough ? ' class="pr-breakthrough"' : '';
             const weightTxt = Core.num(item.weight) > 0 ? Core.fmtNum(item.weight) + ' kg' : '—';
@@ -990,7 +990,7 @@
     const previewLog = { id: '__draft__', date: validDate, dayId: draft.dayId, title: 'draft', demo: false, exercises: draft.exercises };
     const previewPr = Core.analyzePRs(Object.assign({}, records, { logs: prior.concat([previewLog]) }));
     let validSets = 0, volume = 0, br = 0;
-    $$('#logExerciseEditor .log-ex-card').forEach(card => {
+    $$('#logExerciseEditor .log-ex-card').forEach((card, blockIndex) => {
       const ex = Core.getExercise(records, card.dataset.ex);
       if (!ex) return;
       $$('.log-set-row', card).forEach((row, idx) => {
@@ -1005,7 +1005,7 @@
           volCell.textContent = val > 0 ? Core.fmtNum(Core.round1(vol)) + ' kg' : '—';
         }
         if (val > 0) { validSets += 1; volume += vol; }
-        const flag = previewPr.flags['__draft__|' + ex.id + '|' + idx];
+        const flag = previewPr.flags[Core.prFlagKey('__draft__', ex.id, blockIndex, idx)];
         let flagHtml = '', isPr = false;
         if (flag && val > 0) {
           if (flag.isBreakthrough) {

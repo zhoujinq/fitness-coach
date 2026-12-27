@@ -392,6 +392,22 @@
    * Walk all logs chronologically and flag PR baselines / breakthroughs.
    * Flags are keyed by `${log.id}|${exerciseId}|${setIndex}`.
    */
+  /** PR 标记键。同一训练日同一动作分成多块时，第 2 块起带块序号，避免互相覆盖；第 1 块沿用旧格式。 */
+  function prFlagKey(logId, exerciseId, blockIndex, setIndex) {
+    return blockIndex > 0
+      ? logId + '|' + exerciseId + '|b' + blockIndex + '|' + setIndex
+      : logId + '|' + exerciseId + '|' + setIndex;
+  }
+
+  /** 每周目标次数：正整数或正整数字符串有效，其余（非数字、小数、布尔、负数、0、缺失）回到默认 3。 */
+  function weeklyGoalOf(records) {
+    const raw = records && records.profile ? records.profile.weeklyGoal : undefined;
+    if (typeof raw !== 'number' && typeof raw !== 'string') return 3;
+    if (typeof raw === 'string' && !/^\s*\d+\s*$/.test(raw)) return 3;
+    const n = Number(raw);
+    return Number.isInteger(n) && n > 0 ? n : 3;
+  }
+
   function analyzePRs(records) {
     const flags = Object.create(null);
     const bests = Object.create(null);
@@ -400,7 +416,7 @@
     const logs = _sortedLogs(records);
 
     logs.forEach(log => {
-      (Array.isArray(log.exercises) ? log.exercises : []).forEach(block => {
+      (Array.isArray(log.exercises) ? log.exercises : []).forEach((block, blockIndex) => {
         if (!block || typeof block !== 'object') return;
         const exercise = getExercise(records, block.exerciseId);
         if (!exercise) return;
@@ -410,7 +426,7 @@
           const metric = setMetric(exercise, item);
           if (!(metric.value > 0)) return;
           sessionValues.push(metric.value);
-          const key = log.id + '|' + block.exerciseId + '|' + setIndex;
+          const key = prFlagKey(log.id, block.exerciseId, blockIndex, setIndex);
           const prevBest = bests[exercise.id];
           if (!prevBest) {
             flags[key] = {
@@ -489,7 +505,7 @@
       byExercise: Object.create(null), logs: logs, logIds: logs.map(l => l.id)
     };
     logs.forEach(log => {
-      (Array.isArray(log.exercises) ? log.exercises : []).forEach(block => {
+      (Array.isArray(log.exercises) ? log.exercises : []).forEach((block, blockIndex) => {
         if (!block || typeof block !== 'object') return;
         const ex = getExercise(records, block.exerciseId);
         if (!ex) return;
@@ -511,7 +527,7 @@
             totals.reps += nonNeg(item.reps);
             bucket.reps += nonNeg(item.reps);
           }
-          const flag = pr.flags[log.id + '|' + ex.id + '|' + setIndex];
+          const flag = pr.flags[prFlagKey(log.id, ex.id, blockIndex, setIndex)];
           if (flag && flag.isBreakthrough) totals.breakthroughs += 1;
         });
       });
@@ -736,7 +752,7 @@
     const summaries = weeklySummaries(records, pr);
     const summary = summarizeWeek(records, weekStart, pr);
     const profile = effectiveProfile(records);
-    const goal = num((records.profile && records.profile.weeklyGoal) || 3);
+    const goal = weeklyGoalOf(records);
     const prevWeekStart = addDaysStr(weekStart, -7);
     const prevSummary = summaries.byWeek[prevWeekStart] || null;
     const insights = [];
@@ -1233,6 +1249,8 @@
     setMetric: setMetric,
     fmtMetric: fmtMetric,
     analyzePRs: analyzePRs,
+    prFlagKey: prFlagKey,
+    weeklyGoalOf: weeklyGoalOf,
     summarizeWeek: summarizeWeek,
     weeklySummaries: weeklySummaries,
     sortedMeasurements: sortedMeasurements,
