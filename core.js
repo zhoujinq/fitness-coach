@@ -393,10 +393,10 @@
    * Flags are keyed by `${log.id}|${exerciseId}|${setIndex}`.
    */
   function analyzePRs(records) {
-    const flags = {};
-    const bests = {};
+    const flags = Object.create(null);
+    const bests = Object.create(null);
     const breakthroughs = [];
-    const sessionsByExercise = {};
+    const sessionsByExercise = Object.create(null);
     const logs = _sortedLogs(records);
 
     logs.forEach(log => {
@@ -486,7 +486,7 @@
       weekEnd: addDaysStr(weekStart, 6),
       sessions: logs.length,
       volume: 0, sets: 0, reps: 0, holdSec: 0, breakthroughs: 0,
-      byExercise: {}, logs: logs, logIds: logs.map(l => l.id)
+      byExercise: Object.create(null), logs: logs, logIds: logs.map(l => l.id)
     };
     logs.forEach(log => {
       (Array.isArray(log.exercises) ? log.exercises : []).forEach(block => {
@@ -525,7 +525,7 @@
 
   function weeklySummaries(records, prAnalysis) {
     const pr = prAnalysis || analyzePRs(records);
-    const byWeek = {};
+    const byWeek = Object.create(null);
     const weeks = new Set();
     ((records && records.logs) || []).forEach(l => {
       if (l && typeof l === 'object' && isValidDateStr(l.date)) weeks.add(startOfWeek(l.date));
@@ -915,6 +915,23 @@
    * negative, non-numeric or absurd set values into safe numbers, blank impossible dates.
    * Returns a new object and leaves the input untouched. Call validateRecords first.
    */
+
+  /** Give repeated ids a stable suffix so PR flags, edit and delete address one record. */
+  function uniquifyIds(list, bump) {
+    const seen = new Set();
+    list.forEach(item => {
+      let id = String(item.id);
+      if (seen.has(id)) {
+        let n = 2;
+        let next = id + '-dup-' + n;
+        while (seen.has(next)) { n += 1; next = id + '-dup-' + n; }
+        item.id = next;
+        bump();
+      }
+      seen.add(String(item.id));
+    });
+  }
+
   function normalizeRecords(input) {
     const copy = JSON.parse(JSON.stringify(input));
     let repaired = 0;
@@ -967,6 +984,7 @@
       log.exercises = blocks;
       logs.push(log);
     });
+    uniquifyIds(logs, bump);
     copy.logs = logs;
 
     const measurements = [];
@@ -974,7 +992,8 @@
       if (!isObj(m)) { bump(); return; }
       if (m.id === undefined || m.id === null || m.id === '') { m.id = 'm-repaired-' + (i + 1); bump(); }
       else m.id = String(m.id);
-      if (m.date !== undefined && m.date !== '' && !isValidDateStr(m.date)) { m.date = ''; bump(); }
+      if (m.date === undefined || m.date === null) { m.date = ''; bump(); }
+      else if (m.date !== '' && !isValidDateStr(m.date)) { m.date = ''; bump(); }
       Object.keys(BODY_LIMITS).forEach(k => {
         const v = m[k];
         if (v === undefined || v === null || v === '') return;
@@ -985,6 +1004,7 @@
       });
       measurements.push(m);
     });
+    uniquifyIds(measurements, bump);
     copy.measurements = measurements;
 
     if (copy.meta !== undefined && !isObj(copy.meta)) { copy.meta = {}; bump(); }

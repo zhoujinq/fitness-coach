@@ -683,7 +683,7 @@
     else { xIdx.add(Math.floor((pts.length - 1) / 2)); xIdx.add(Math.floor((pts.length - 1) / 4)); xIdx.add(Math.floor((pts.length - 1) * 3 / 4)); }
     Array.from(xIdx).sort((a, b2) => a - b2).forEach(i => {
       const x = xOf(i);
-      labels += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-family="Maple Mono, monospace" font-size="9.5" fill="#697068">' + pts[i].date.slice(5).replace('-', '/') + '</text>';
+      labels += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-family="Maple Mono, monospace" font-size="9.5" fill="#697068">' + String(pts[i].date || '').slice(5).replace('-', '/') + '</text>';
     });
     let line = '', dots = '';
     const coords = pts.map((p, i) => ({ x: xOf(i), y: yOf(Core.num(p[metric.key])), v: Core.num(p[metric.key]), date: p.date }));
