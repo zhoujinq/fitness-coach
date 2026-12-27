@@ -3,7 +3,7 @@
   "meta": {
     "app": "fitness-coach",
     "version": "0.1.0",
-    "updatedAt": "2026-12-21T16:05:46.877Z",
+    "updatedAt": "2026-12-27T13:38:06.349Z",
     "demo": false,
     "note": "2026-12-20 起正式记录：每天 50 个深蹲为底线，其余动作按体力弹性安排；演示训练与演示围度已清空。"
   },
@@ -468,6 +468,91 @@
             {
               "weight": 10,
               "reps": 9,
+              "sec": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "log-2026-12-25-daily",
+      "date": "2026-12-25",
+      "dayId": "dayB",
+      "title": "周五 · 每日深蹲",
+      "demo": false,
+      "note": "约 50 个深蹲（按 5 组 × 10 拆记，双手各 5 kg 合计 10 kg）。",
+      "exercises": [
+        {
+          "exerciseId": "squat",
+          "sets": [
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 10,
+              "sec": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "log-2026-12-27-daily",
+      "date": "2026-12-27",
+      "dayId": "dayC",
+      "title": "周日 · 每日深蹲",
+      "demo": false,
+      "note": "约 66 个深蹲（按 6 组 × 11 拆记，双手各 5 kg 合计 10 kg）。",
+      "exercises": [
+        {
+          "exerciseId": "squat",
+          "sets": [
+            {
+              "weight": 10,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 11,
+              "sec": 0
+            },
+            {
+              "weight": 10,
+              "reps": 11,
               "sec": 0
             }
           ]
