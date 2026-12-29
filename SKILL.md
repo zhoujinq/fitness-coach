@@ -1,6 +1,6 @@
 ---
 name: fitness-coach
-description: 健身教练 Skill（fitness-coach v0.1.3）。读取并更新 GitHub 上的健身记录 JSON（data/records.json），围绕周训练计划、逐组训练日志、身体数据、PR 榜、训练容量与 BMI 给出记录与渐进建议。当用户说「记一下今天训练」「帮我更新健身记录」「今天练了什么」「看看这周练了多少」「BMI 多少」「帮我安排下次练什么」时使用。
+description: 健身教练 Skill（fitness-coach v0.1.4）。读取并更新 GitHub 上的健身记录 JSON（data/records.json），围绕周训练计划、逐组训练日志、身体数据、PR 榜、训练容量与 BMI 给出记录与渐进建议。当用户说「记一下今天训练」「帮我更新健身记录」「今天练了什么」「看看这周练了多少」「BMI 多少」「帮我安排下次练什么」时使用。
 ---
 
 # 健身教练 Skill · fitness-coach
@@ -108,7 +108,7 @@ description: 健身教练 Skill（fitness-coach v0.1.3）。读取并更新 GitH
 
 - 四模式：自由联调、固定体重（改身高算 BMI 或反算）、固定身高（改体重算 BMI 或反算）、固定 BMI（改身高算体重 / 改体重算身高）；页面通过滑块或输入框驱动，改一到两个量，其余自动跟随。
 - 反算公式：BMI 固定时 `weight = BMI × 身高²`，`height = sqrt(weight / BMI)`；身高 100–250 cm、体重 20–300 kg、BMI 10–60。
-- 页面按钮「写入今日体重」会创建/更新当天 `measurements.weightKg` 并清空演示数据；「按身体档案重置」回到 `profile` 的当前值。
+- 页面按钮「写入今日体重」写入当天 `measurements.weightKg` 并清空演示数据；当天已有身体数据时按第 4 节的同日规则合并，体重不同时另存一条，已有备注和其他字段保留；「按身体档案重置」回到 `profile` 的当前值。
 
 ## 7. 命令与验证
 
@@ -117,7 +117,7 @@ description: 健身教练 Skill（fitness-coach v0.1.3）。读取并更新 GitH
 npm test
 # 语法检查
 npm run check
-# Chrome 无头 E2E（76 项断言；需本机 Chrome，可用 CHROME_PATH 覆盖）
+# Chrome 无头 E2E（82 项断言；需本机 Chrome，可用 CHROME_PATH 覆盖）
 npm run test:e2e
 ```
 

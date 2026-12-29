@@ -1,4 +1,4 @@
-/* Fitness Coach v0.1.3 — pure logic, seed data and GitHub Contents API helpers.
+/* Fitness Coach v0.1.4 — pure logic, seed data and GitHub Contents API helpers.
    Works as a browser global (window.FitnessCore) and as a CommonJS module for Node tests. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const APP_VERSION = '0.1.3';
+  const APP_VERSION = '0.1.4';
   const SCHEMA_VERSION = 1;
   const STORAGE_KEYS = {
     records: 'fitness-coach-records-v1',

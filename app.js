@@ -1,4 +1,4 @@
-/* Fitness Coach v0.1.3 — UI controller, storage, logging dialogs and GitHub sync. */
+/* Fitness Coach v0.1.4 — UI controller, storage, logging dialogs and GitHub sync. */
 (function () {
   'use strict';
   const Core = window.FitnessCore;
@@ -1157,7 +1157,8 @@
     Object.keys(fields).forEach(id => {
       const key = fields[id];
       const val = existing ? existing[key] : null;
-      $('#' + id).value = val === null || val === undefined || val === '' ? '' : Core.fmt1(val);
+      if (val === null || val === undefined || val === '') $('#' + id).value = '';
+      else $('#' + id).value = Number(val) === Core.round1(val) ? Core.fmt1(val) : String(val);
     });
     $('#mNote').value = existing ? (existing.note || '') : '';
     showMeasureError('');
@@ -1197,10 +1198,19 @@
     if (!count) { showMeasureError('至少填写体重、体脂率或任意一项围度。'); return; }
     const hadDemo = Core.hasDemoData(records);
     const original = editingMeasureId ? (records.measurements || []).find(m => m.id === editingMeasureId) : null;
+    if (original) {
+      // Saving an edit must not round values that the user did not change.
+      numFields.forEach(f => {
+        const previous = original[f[1]];
+        if (previous === null || previous === undefined || previous === '') return;
+        if (typeof previous !== 'number' && typeof previous !== 'string') return;
+        const entered = readOptionalNum(f[0]);
+        if (entered !== null && entered === Number(previous)) values[f[1]] = previous;
+      });
+    }
     if (hadDemo) records = Core.clearDemoData(records);
     records.measurements = records.measurements || [];
     const note = String($('#mNote').value || '').trim();
-    const empty = v => v === null || v === undefined || v === '';
     let message = '已保存身体数据';
 
     if (editingMeasureId) {
@@ -1219,34 +1229,9 @@
         records.measurements.push(rec);
       }
     } else {
-      const sameDay = Core.sortedMeasurements(records).filter(m => m.date === date);
-      const current = sameDay[sameDay.length - 1];
-      // Compare each entered value with the latest value recorded for that field on this day.
-      const conflict = Object.keys(values).some(key => {
-        if (values[key] === null) return false;
-        for (let i = sameDay.length - 1; i >= 0; i--) {
-          const previous = sameDay[i][key];
-          if (empty(previous)) continue;
-          return !((typeof previous === 'number' || typeof previous === 'string') && Number(previous) === values[key]);
-        }
-        return false;
-      });
-      const currentNote = current ? current.note : '';
-      const noteSupported = empty(currentNote) || typeof currentNote === 'string';
-      if (current && !conflict && noteSupported) {
-        const rec = { ...current };
-        Object.keys(values).forEach(key => {
-          if (values[key] !== null && empty(rec[key])) rec[key] = values[key];
-        });
-        if (note && empty(currentNote)) rec.note = note;
-        else if (note && currentNote !== note) rec.note = currentNote + '\n' + note;
-        records.measurements.splice(records.measurements.indexOf(current), 1, rec);
-        message += '（合并 ' + date + '）';
-      } else {
-        const rec = { id: Core.makeId('m'), date: date, demo: false, ...values, note: note };
-        records.measurements.push(rec);
-        if (current) message += '（' + date + ' 已有不同数值，另存为一条）';
-      }
+      const result = addMeasurement(date, values, note);
+      if (result === 'merged') message += '（合并 ' + date + '）';
+      else if (result === 'separate') message += '（' + date + ' 已有不同数值，另存为一条）';
     }
     Core.touchRecords(records);
     Core.recomputeDemoFlag(records);
@@ -1259,6 +1244,38 @@
     renderAll();
     scheduleAutoPush();
     showToast((hadDemo ? '演示数据已清空，' : '') + message);
+  }
+  // Shared by the body dialog and the BMI tool so both follow the same same-day rules.
+  function addMeasurement(date, values, note, preserveExistingNote) {
+    const empty = v => v === null || v === undefined || v === '';
+    records.measurements = records.measurements || [];
+    const sameDay = Core.sortedMeasurements(records).filter(m => m.date === date);
+    const current = sameDay[sameDay.length - 1];
+    // Compare each entered value with the latest value recorded for that field on this day.
+    const conflict = Object.keys(values).some(key => {
+      if (values[key] === null) return false;
+      for (let i = sameDay.length - 1; i >= 0; i--) {
+        const previous = sameDay[i][key];
+        if (empty(previous)) continue;
+        return !((typeof previous === 'number' || typeof previous === 'string') && Number(previous) === values[key]);
+      }
+      return false;
+    });
+    const currentNote = current ? current.note : '';
+    const noteSupported = empty(currentNote) || typeof currentNote === 'string';
+    if (current && !conflict && noteSupported) {
+      const rec = { ...current };
+      Object.keys(values).forEach(key => {
+        if (values[key] !== null && empty(rec[key])) rec[key] = values[key];
+      });
+      if (note && empty(currentNote)) rec.note = note;
+      else if (note && currentNote !== note && !preserveExistingNote) rec.note = currentNote + '\n' + note;
+      records.measurements.splice(records.measurements.indexOf(current), 1, rec);
+      return 'merged';
+    }
+    const rec = { id: Core.makeId('m'), date: date, demo: false, ...values, note: note };
+    records.measurements.push(rec);
+    return current ? 'separate' : 'new';
   }
   async function deleteMeasure(id) {
     const m = (records.measurements || []).find(x => x.id === id);
@@ -1292,29 +1309,18 @@
     const hadDemo = Core.hasDemoData(records);
     if (hadDemo) records = Core.clearDemoData(records);
     const today = Core.todayStr();
-    const curProfile = Core.effectiveProfile(records);
-    const todayMeasurements = Core.sortedMeasurements(records).filter(x => x.date === today);
-    let m = todayMeasurements[todayMeasurements.length - 1];
-    if (m) {
-      m.weightKg = w;
-      m.demo = false;
-      if (!m.bodyFatPct) m.bodyFatPct = curProfile.bodyFatPct || null;
-      if (!m.note) m.note = '来自 BMI 工具';
-    } else {
-      records.measurements = records.measurements || [];
-      records.measurements.push({
-        id: Core.makeId('m'), date: today, demo: false,
-        weightKg: w, bodyFatPct: curProfile.bodyFatPct || null,
-        chest: null, shoulder: null, arm: null, waist: null, thigh: null, calf: null,
-        note: '来自 BMI 工具'
-      });
-    }
+    // The BMI tool records only weight; other body measurements are left as they are.
+    const result = addMeasurement(today, {
+      weightKg: w, bodyFatPct: null,
+      chest: null, shoulder: null, arm: null, waist: null, thigh: null, calf: null
+    }, '来自 BMI 工具', true);
     Core.touchRecords(records);
     Core.recomputeDemoFlag(records);
     persistRecords();
     renderAll();
     scheduleAutoPush();
-    showToast((hadDemo ? '演示数据已清空，' : '') + '已把 ' + Core.fmt1(w) + ' kg 记入今日身体数据');
+    const suffix = result === 'separate' ? '（' + today + ' 已有记录，另存为一条）' : '';
+    showToast((hadDemo ? '演示数据已清空，' : '') + '已把 ' + Core.fmt1(w) + ' kg 记入今日身体数据' + suffix);
   }
 
   /* ------------------------------------------------------------------ *
