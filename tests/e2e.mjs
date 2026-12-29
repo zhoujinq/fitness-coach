@@ -343,6 +343,47 @@ async function main() {
   assert(parseFloat(bmiLock.w) === 60 && parseFloat(bmiLock.h) === 170 && bmiLock.b === '20.76', 'BMI lock-weight mode: change height updates BMI with weight fixed', JSON.stringify(bmiLock));
   await evalJs(`document.querySelector('#bm-modeTabs [data-mode="free"]').click()`);
 
+  console.log('== 10b. BMI merges or adds same-day body measurements ==');
+  const storedMeasures = () => evalJs(`JSON.parse(localStorage.getItem(window.FitnessCore.STORAGE_KEYS.records)).measurements`);
+  await evalJs(`document.querySelector('#tab-body').click()`);
+  await sleep(80);
+  await evalJs(`(() => {
+    document.querySelector('#bodyContent [data-edit-measure]').click();
+    document.querySelector('#mWeight').value = '';
+    document.querySelector('#mBodyFat').value = '';
+    document.querySelector('#mWaist').value = '80';
+    document.querySelector('#mNote').value = 'E2E 仅围度';
+    document.querySelector('#measureSaveBtn').click();
+  })()`);
+  await sleep(150);
+  const beforeBmiMerge = await storedMeasures();
+  assert(beforeBmiMerge.length === 1 && beforeBmiMerge[0].weightKg === null && beforeBmiMerge[0].waist === 80, 'prepared today measurement without weight', JSON.stringify(beforeBmiMerge));
+  const writeBmi = async (weight) => {
+    await evalJs(`(() => {
+      document.querySelector('#tab-bmi').click();
+      const el = document.querySelector('#bm-input-w');
+      el.value = '${weight}';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('#bm-writeWeightBtn').click();
+    })()`);
+    await sleep(150);
+  };
+  await writeBmi(70);
+  const afterBmiMerge = await storedMeasures();
+  assert(JSON.stringify(afterBmiMerge) === JSON.stringify([{ ...beforeBmiMerge[0], weightKg: 70 }]), 'BMI fills missing weight and keeps existing body fields and note', JSON.stringify(afterBmiMerge));
+  await writeBmi(70);
+  assert(JSON.stringify(await storedMeasures()) === JSON.stringify(afterBmiMerge), 'BMI rewriting the same weight does not change the measurement');
+  await writeBmi(71);
+  const afterBmiSeparate = await storedMeasures();
+  const separateBmi = afterBmiSeparate.find(m => m.id !== beforeBmiMerge[0].id);
+  assert(afterBmiSeparate.length === 2 &&
+    JSON.stringify(afterBmiSeparate.find(m => m.id === beforeBmiMerge[0].id)) === JSON.stringify(afterBmiMerge[0]) &&
+    separateBmi && separateBmi.weightKg === 71 && separateBmi.date === E2E_TODAY,
+    'BMI writes a different weight as a separate same-day measurement', JSON.stringify(afterBmiSeparate));
+  await evalJs(`document.querySelector('#tab-body').click()`);
+  await sleep(80);
+  assert(await evalJs(`document.querySelector('#profilePill').innerText.includes('71.0 kg') && document.querySelectorAll('#bodyContent .data-table tbody tr').length === 2`), 'body view shows both same-day measurements and latest BMI weight');
+
   console.log('== 11. sync dialog ==');
   await evalJs(`document.querySelector('#openSyncBtn').click()`);
   await sleep(150);
