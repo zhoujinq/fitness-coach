@@ -77,7 +77,7 @@ function harness(records) {
   vm.createContext(ctx);
   vm.runInContext(
     extract('  function loadInitialState()', '  function commitChange()') +
-    extract('  function findLatestBlockExcluding(', '  function renderLogEditorFromDraft()') +
+    extract('  function copyDraftSet(', '  function renderLogEditorFromDraft()') +
     extract('  function readDraftFromDom()', '  function updateDraftPreview(') +
     extract('  function showLogError(', '  async function deleteLog(') +
     extract('  function showMeasureError(', '  async function deleteMeasure(') +
@@ -194,6 +194,7 @@ test('changing the plan day keeps a custom workout title and fills in a missing 
   const created = h2.ctx.records.logs.find(l => l.id !== 'w1');
   assert.equal(created.title, u.plan[1].title);
   assert.equal(created.source, undefined);
+  assert.ok(created.exercises.every(b => b.sets.every(s => !Object.prototype.hasOwnProperty.call(s, 'rpe'))));
 });
 
 test('adding complementary body data on the same day merges into the existing measurement', () => {

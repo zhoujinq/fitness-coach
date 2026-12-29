@@ -276,8 +276,8 @@ async function main() {
   assert(await evalJs(`!document.querySelector('#measureDialog').open`), 'measure dialog closes after save');
   const bodyRows = await evalJs(`Array.from(document.querySelectorAll('#bodyContent .data-table tbody tr')).map(tr => tr.innerText.replace(/\\s+/g,' '))`);
   console.log('   body rows:', JSON.stringify(bodyRows));
-  assert(bodyRows.some(t => t.includes('2026-12-20') && t.includes('58.2') && t.includes('29.5')), 'new measurement row saved and merged with baseline date');
-  assert(bodyRows.filter(t => t.includes('2026-12-20')).length === 1, 'one measurement per date (upsert)');
+  assert(bodyRows.some(t => t.includes('2026-12-20') && t.includes('58.2') && t.includes('29.5')), 'new measurement row saved');
+  assert(bodyRows.filter(t => t.includes('2026-12-20')).length === 2 && bodyRows.some(t => t.includes('2026-12-20') && t.includes('57.0')), 'different same-day weight is saved separately and keeps the baseline');
   assert(await evalJs(`document.querySelector('#profilePill').innerText.includes('58.2 kg')`), 'profile pill updates weight to 58.2 kg', await evalJs(`document.querySelector('#profilePill').innerText`));
   assert(await evalJs(`document.querySelector('#bodyContent svg.body-chart') !== null`), 'weight chart still renders');
   // edit new measurement
@@ -303,6 +303,14 @@ async function main() {
   await evalJs(`document.querySelector('#confirmOkBtn').click()`);
   await sleep(200);
   assert(await evalJs(`!document.querySelector('#confirmDialog').open`), 'confirm dialog closes');
+  const remainingBody = await evalJs(`({rows: document.querySelectorAll('#bodyContent .data-table tbody tr').length, text: document.querySelector('#bodyContent .data-table tbody').innerText})`);
+  assert(remainingBody.rows === 1 && remainingBody.text.includes('57.0') && !remainingBody.text.includes('58.5'), 'deleting one same-day measurement keeps the other', JSON.stringify(remainingBody));
+
+  // delete the remaining baseline measurement to keep checking the empty state
+  await evalJs(`document.querySelector('#bodyContent [data-del-measure]').click()`);
+  await sleep(100);
+  await evalJs(`document.querySelector('#confirmOkBtn').click()`);
+  await sleep(200);
   const bodyAfterDel = await evalJs(`({rows: document.querySelectorAll('#bodyContent .data-table tbody tr').length, text: document.querySelector('#bodyContent .data-table tbody').innerText})`);
   assert(bodyAfterDel.text.includes('还没有身体数据'), 'measurement deleted; table shows empty state', JSON.stringify(bodyAfterDel));
   assert(await evalJs(`document.querySelector('#profilePill').innerText.includes('57.0 kg')`), 'profile falls back to baseline 57.0 kg after delete');

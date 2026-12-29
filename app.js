@@ -1,4 +1,4 @@
-/* Fitness Coach v0.1.2 — UI controller, storage, logging dialogs and GitHub sync. */
+/* Fitness Coach v0.1.3 — UI controller, storage, logging dialogs and GitHub sync. */
 (function () {
   'use strict';
   const Core = window.FitnessCore;
@@ -125,15 +125,11 @@
     if (typeof syncConfig.autoSync !== 'boolean') syncConfig.autoSync = true;
     records = localRecords || Core.buildSeedRecords();
     if (!records.meta) records.meta = {};
-    selectedWeek = Core.startOfWeek(Core.todayStr());
-    if (localRecords) {
-      const weeks = (records.logs || []).map(l => Core.startOfWeek(l.date));
-      if (weeks.length && !weeks.includes(selectedWeek)) selectedWeek = weeks.slice().sort().slice(-1)[0];
-    }
+    selectedWeek = localRecords ? pickDefaultWeek() : Core.startOfWeek(Core.todayStr());
   }
   function pickDefaultWeek() {
     const cur = Core.startOfWeek(Core.todayStr());
-    const weeks = (records.logs || []).map(l => Core.startOfWeek(l.date)).filter(Boolean);
+    const weeks = (records.logs || []).filter(l => l && Core.isValidDateStr(l.date)).map(l => Core.startOfWeek(l.date));
     if (weeks.includes(cur)) return cur;
     if (weeks.length) return weeks.slice().sort().slice(-1)[0];
     return cur;
@@ -516,14 +512,14 @@
             const flag = pr.flags[Core.prFlagKey(log.id, ex.id, blockIndex, idx)];
             if (flag && flag.isBreakthrough) logBr += 1;
             const rowCls = flag && flag.isBreakthrough ? ' class="pr-breakthrough"' : '';
-            const weightTxt = Core.num(item.weight) > 0 ? Core.fmtNum(item.weight) + ' kg' : '—';
+            const weightTxt = Core.setNumber(item.weight) > 0 ? Core.fmtNum(item.weight) + ' kg' : '—';
             const repsTxt = ex.type === 'hold' ? Core.fmtInt(item.sec) + ' 秒' : Core.fmtInt(item.reps) + ' 次';
             const volTxt = vol > 0 ? Core.fmtNum(Core.round1(vol)) + ' kg' : '—';
             let prTxt = '<span class="pr-none">—</span>';
             if (flag) {
               if (flag.isBreakthrough) prTxt = '<span class="pr-badge break">PR ↑ ' + prDeltaText(flag) + '</span>';
               else if (flag.kind === 'baseline') prTxt = '<span class="pr-badge base">PR 基准</span>';
-            } else if (ex.prMode === 'e1rm' && Core.num(item.weight) <= 0) {
+            } else if (ex.prMode === 'e1rm' && Core.setNumber(item.weight) <= 0) {
               prTxt = '<span class="pr-none">—</span>';
             }
             rows.push('<tr' + rowCls + '>' +
@@ -814,6 +810,12 @@
   /* ------------------------------------------------------------------ *
    * 6. Training log dialog
    * ------------------------------------------------------------------ */
+  function copyDraftSet(src) {
+    return { ...src, weight: Core.setNumber(src.weight), reps: Core.setNumber(src.reps), sec: Core.setNumber(src.sec) };
+  }
+  function copiedHistorySet(src) {
+    return { weight: Core.setNumber(src.weight), reps: Core.setNumber(src.reps), sec: Core.setNumber(src.sec) };
+  }
   function findLatestBlockExcluding(exerciseId, excludeId) {
     const temp = Object.assign({}, records, { logs: (records.logs || []).filter(l => l.id !== excludeId) });
     return Core.findLatestExerciseBlock(temp, exerciseId);
@@ -837,7 +839,7 @@
       for (let i = 0; i < count; i++) {
         if (last && last.block.sets && last.block.sets.length) {
           const src = last.block.sets[Math.min(i, last.block.sets.length - 1)];
-          sets.push({ weight: Core.num(src.weight), reps: Core.num(src.reps), sec: Core.num(src.sec) });
+          sets.push(copiedHistorySet(src));
         } else if (ex.type === 'hold') {
           sets.push({ weight: 0, reps: 0, sec: item.targetSec || 45 });
         } else {
@@ -865,8 +867,9 @@
     let exercises;
     if (existing) {
       exercises = (existing.exercises || []).map(b => ({
+        ...b,
         exerciseId: b.exerciseId,
-        sets: (b.sets || []).map(s => ({ weight: Core.num(s.weight), reps: Core.num(s.reps), sec: Core.num(s.sec) }))
+        sets: (b.sets || []).map(s => copyDraftSet(s))
       }));
     } else {
       exercises = buildDraftExercisesForDay(dayId, null);
@@ -911,8 +914,8 @@
         ? (planItem ? String(planItem.targetSec) : '45')
         : (planItem ? planItem.repMin + '–' + planItem.repMax : '8–12');
       const rows = (block.sets || []).map((s, idx) => {
-        const weight = Core.num(s.weight);
-        const val = ex.type === 'hold' ? Core.num(s.sec) : Core.num(s.reps);
+        const weight = Core.setNumber(s.weight);
+        const val = ex.type === 'hold' ? Core.setNumber(s.sec) : Core.setNumber(s.reps);
         return '<div class="log-set-row" data-set-index="' + idx + '">' +
           '<span class="set-no">' + (idx + 1) + '</span>' +
           '<input type="number" class="set-weight" inputmode="decimal" step="0.5" min="0" value="' + Core.fmtNum(weight) + '" aria-label="第 ' + (idx + 1) + ' 组负重 kg">' +
@@ -962,18 +965,25 @@
       note: $('#logNote').value,
       exercises: []
     };
-    $$('#logExerciseEditor .log-ex-card').forEach(card => {
+    const visible = logDraft && Array.isArray(logDraft.exercises)
+      ? logDraft.exercises.filter(block => Core.getExercise(records, block.exerciseId)) : [];
+    $$('#logExerciseEditor .log-ex-card').forEach((card, cardIndex) => {
       const exId = card.dataset.ex;
       const ex = Core.getExercise(records, exId);
       if (!ex) return;
-      const sets = $$('.log-set-row', card).map(row => {
+      const candidate = visible[cardIndex];
+      const source = candidate && candidate.exerciseId === exId ? candidate : { exerciseId: exId, sets: [] };
+      const sets = $$('.log-set-row', card).map((row, idx) => {
         const weightRaw = Number($('.set-weight', row).value);
         const valRaw = Number($('.set-value', row).value);
         const weight = Number.isFinite(weightRaw) ? weightRaw : 0;
         const val = Number.isFinite(valRaw) ? valRaw : 0;
-        return ex.type === 'hold' ? { weight: weight, reps: 0, sec: val } : { weight: weight, reps: val, sec: 0 };
+        const original = (source.sets || [])[idx] || {};
+        return ex.type === 'hold'
+          ? { ...original, weight: weight, reps: Core.setNumber(original.reps), sec: val }
+          : { ...original, weight: weight, reps: val, sec: Core.setNumber(original.sec) };
       });
-      draft.exercises.push({ exerciseId: exId, sets: sets });
+      draft.exercises.push({ ...source, exerciseId: exId, sets: sets });
     });
     return draft;
   }
@@ -1051,24 +1061,46 @@
         }
         if (!(rawVal > 0)) continue;
         const weight = Math.round(rawW * 10) / 10;
-        if (ex.type === 'hold') sets.push({ weight: weight, reps: 0, sec: Math.round(rawVal * 10) / 10 });
-        else sets.push({ weight: weight, reps: Math.max(1, Math.round(rawVal)), sec: 0 });
+        if (ex.type === 'hold') sets.push({ ...raw, weight: weight, reps: Core.nonNeg(raw.reps), sec: Math.round(rawVal * 10) / 10 });
+        else sets.push({ ...raw, weight: weight, reps: Math.max(1, Math.round(rawVal)), sec: Core.nonNeg(raw.sec) });
       }
-      if (sets.length) { exBlocks.push({ exerciseId: ex.id, sets: sets }); totalSets += sets.length; }
+      if (sets.length) { exBlocks.push({ ...block, exerciseId: ex.id, sets: sets }); totalSets += sets.length; }
     }
     if (!exBlocks.length || totalSets === 0) {
       showLogError('至少填一组有效数据：次数或秒数要大于 0。');
       return;
     }
+    const original = editingLogId ? (records.logs || []).find(l => l.id === editingLogId) : null;
     const hadDemo = Core.hasDemoData(records);
     if (hadDemo) records = Core.clearDemoData(records);
     if (editingLogId) records.logs = (records.logs || []).filter(l => l.id !== editingLogId);
-    const keepId = editingLogId && !hadDemo;
+    const keepId = editingLogId && (!hadDemo || (original && !original.demo));
     const logId = keepId ? editingLogId : Core.makeId('log');
     const day = (records.plan || []).find(d => d.id === draft.dayId) || (records.plan || [])[0];
+    let title = day ? day.title : '自由训练';
+    let savedDayId = day ? day.id : 'dayA';
+    if (original) {
+      const previousDay = (records.plan || []).find(d => d.id === original.dayId);
+      const shownDay = previousDay || (records.plan || [])[0];
+      const changedDay = !!day && (!shownDay || day.id !== shownDay.id);
+      if (!changedDay && Object.prototype.hasOwnProperty.call(original, 'dayId')) savedDayId = original.dayId;
+      if (original.title !== undefined && original.title !== null && original.title !== '') {
+        title = original.title;
+        if (changedDay && previousDay && original.title === previousDay.title) title = day.title;
+      }
+      // Keep blocks that the editor cannot display because their exercises are no longer in the library.
+      if (Array.isArray(original.exercises)) {
+        original.exercises.forEach((block, index) => {
+          if (block && !Core.getExercise(records, block.exerciseId)) {
+            exBlocks.splice(Math.min(index, exBlocks.length), 0, block);
+          }
+        });
+      }
+    }
     const newLog = {
-      id: logId, date: draft.date, dayId: day ? day.id : 'dayA',
-      title: day ? day.title : '自由训练', demo: false,
+      ...(original || {}),
+      id: logId, date: draft.date, dayId: savedDayId,
+      title: title, demo: false,
       note: String(draft.note || '').trim(), exercises: exBlocks
     };
     records.logs = records.logs || [];
@@ -1164,18 +1196,58 @@
     }
     if (!count) { showMeasureError('至少填写体重、体脂率或任意一项围度。'); return; }
     const hadDemo = Core.hasDemoData(records);
+    const original = editingMeasureId ? (records.measurements || []).find(m => m.id === editingMeasureId) : null;
     if (hadDemo) records = Core.clearDemoData(records);
-    let targetId = editingMeasureId && !hadDemo ? editingMeasureId : Core.makeId('m');
-    if (editingMeasureId) records.measurements = (records.measurements || []).filter(m => m.id !== editingMeasureId);
-    // one measurement per date: update the existing row for that date
-    const sameDate = (records.measurements || []).find(m => m.date === date);
-    if (sameDate) {
-      targetId = sameDate.id;
-      records.measurements = records.measurements.filter(m => m.id !== sameDate.id);
-    }
-    const rec = Object.assign({ id: targetId, date: date, demo: false }, values, { note: String($('#mNote').value || '').trim() });
     records.measurements = records.measurements || [];
-    records.measurements.push(rec);
+    const note = String($('#mNote').value || '').trim();
+    const empty = v => v === null || v === undefined || v === '';
+    let message = '已保存身体数据';
+
+    if (editingMeasureId) {
+      // An explicit edit may correct or clear the values shown in the form.
+      const keepId = !hadDemo || (original && !original.demo);
+      const rec = {
+        ...(original || {}),
+        id: keepId ? editingMeasureId : Core.makeId('m'),
+        date: date, demo: false, ...values, note: note
+      };
+      const index = records.measurements.findIndex(m => m.id === editingMeasureId);
+      if (index >= 0 && original && original.date === date) {
+        records.measurements.splice(index, 1, rec);
+      } else {
+        records.measurements = records.measurements.filter(m => m.id !== editingMeasureId);
+        records.measurements.push(rec);
+      }
+    } else {
+      const sameDay = Core.sortedMeasurements(records).filter(m => m.date === date);
+      const current = sameDay[sameDay.length - 1];
+      // Compare each entered value with the latest value recorded for that field on this day.
+      const conflict = Object.keys(values).some(key => {
+        if (values[key] === null) return false;
+        for (let i = sameDay.length - 1; i >= 0; i--) {
+          const previous = sameDay[i][key];
+          if (empty(previous)) continue;
+          return !((typeof previous === 'number' || typeof previous === 'string') && Number(previous) === values[key]);
+        }
+        return false;
+      });
+      const currentNote = current ? current.note : '';
+      const noteSupported = empty(currentNote) || typeof currentNote === 'string';
+      if (current && !conflict && noteSupported) {
+        const rec = { ...current };
+        Object.keys(values).forEach(key => {
+          if (values[key] !== null && empty(rec[key])) rec[key] = values[key];
+        });
+        if (note && empty(currentNote)) rec.note = note;
+        else if (note && currentNote !== note) rec.note = currentNote + '\n' + note;
+        records.measurements.splice(records.measurements.indexOf(current), 1, rec);
+        message += '（合并 ' + date + '）';
+      } else {
+        const rec = { id: Core.makeId('m'), date: date, demo: false, ...values, note: note };
+        records.measurements.push(rec);
+        if (current) message += '（' + date + ' 已有不同数值，另存为一条）';
+      }
+    }
     Core.touchRecords(records);
     Core.recomputeDemoFlag(records);
     persistRecords();
@@ -1186,7 +1258,7 @@
     if (window.BmiTool) window.BmiTool.reset(p.heightCm, p.weightKg);
     renderAll();
     scheduleAutoPush();
-    showToast((hadDemo ? '演示数据已清空，' : '') + '已保存身体数据' + (sameDate ? '（更新 ' + date + '）' : ''));
+    showToast((hadDemo ? '演示数据已清空，' : '') + message);
   }
   async function deleteMeasure(id) {
     const m = (records.measurements || []).find(x => x.id === id);
@@ -1221,7 +1293,8 @@
     if (hadDemo) records = Core.clearDemoData(records);
     const today = Core.todayStr();
     const curProfile = Core.effectiveProfile(records);
-    let m = (records.measurements || []).find(x => x.date === today);
+    const todayMeasurements = Core.sortedMeasurements(records).filter(x => x.date === today);
+    let m = todayMeasurements[todayMeasurements.length - 1];
     if (m) {
       m.weightKg = w;
       m.demo = false;
@@ -1796,7 +1869,7 @@
       const last = findLatestBlockExcluding(exId, editingLogId);
       let sets = [];
       if (last && last.block.sets && last.block.sets.length) {
-        sets = last.block.sets.slice(0, 3).map(s => ({ weight: Core.num(s.weight), reps: Core.num(s.reps), sec: Core.num(s.sec) }));
+        sets = last.block.sets.slice(0, 3).map(copiedHistorySet);
       } else if (ex.type === 'hold') {
         sets = [{ weight: 0, reps: 0, sec: 45 }, { weight: 0, reps: 0, sec: 45 }, { weight: 0, reps: 0, sec: 45 }];
       } else {
@@ -1811,10 +1884,24 @@
       if (!logDraft) return;
       syncDraftFromDom();
       let changed = 0;
-      logDraft.exercises.forEach(block => {
+      logDraft.exercises.forEach((block, blockIndex) => {
         const last = findLatestBlockExcluding(block.exerciseId, editingLogId);
         if (last && last.block.sets && last.block.sets.length) {
-          block.sets = last.block.sets.map(s => ({ weight: Core.num(s.weight), reps: Core.num(s.reps), sec: Core.num(s.sec) }));
+          const repeated = logDraft.exercises.filter(b => b.exerciseId === block.exerciseId);
+          let sourceSets = last.block.sets;
+          if (repeated.length > 1) {
+            const previousBlocks = last.blocks || [last.block];
+            const occurrence = logDraft.exercises.slice(0, blockIndex).filter(b => b.exerciseId === block.exerciseId).length;
+            if (occurrence >= previousBlocks.length) return;
+            // Extra earlier blocks are folded into the last current block so no previous set is omitted.
+            sourceSets = occurrence === repeated.length - 1
+              ? previousBlocks.slice(occurrence).flatMap(b => b.sets)
+              : previousBlocks[occurrence].sets;
+          }
+          block.sets = sourceSets.filter(s => s && typeof s === 'object').map((s, i) => {
+            const current = (block.sets || [])[i];
+            return { ...(current || {}), ...copiedHistorySet(s) };
+          });
           changed += 1;
         }
       });

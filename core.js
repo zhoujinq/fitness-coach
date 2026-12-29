@@ -1,4 +1,4 @@
-/* Fitness Coach v0.1.2 — pure logic, seed data and GitHub Contents API helpers.
+/* Fitness Coach v0.1.3 — pure logic, seed data and GitHub Contents API helpers.
    Works as a browser global (window.FitnessCore) and as a CommonJS module for Node tests. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const APP_VERSION = '0.1.2';
+  const APP_VERSION = '0.1.3';
   const SCHEMA_VERSION = 1;
   const STORAGE_KEYS = {
     records: 'fitness-coach-records-v1',
@@ -313,8 +313,12 @@
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
   };
+  /** Workout values must be numbers or numeric strings, never booleans, arrays or objects. */
+  const isNumericInput = v => typeof v === 'number' || typeof v === 'string';
+  const setNumber = v => isNumericInput(v) ? num(v) : 0;
   /** Finite and >= 0 stays; negative, NaN, Infinity and non-numeric text become 0. */
   const nonNeg = v => {
+    if (!isNumericInput(v)) return 0;
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? n : 0;
   };
@@ -339,7 +343,7 @@
   }
 
   function epley1RM(weightKg, reps) {
-    const w = num(weightKg), r = num(reps);
+    const w = setNumber(weightKg), r = setNumber(reps);
     if (w <= 0 || r <= 0) return 0;
     return w * (1 + r / 30);
   }
@@ -556,7 +560,7 @@
   function sortedMeasurements(records) {
     return (records && Array.isArray(records.measurements) ? records.measurements : [])
       .filter(m => m && typeof m === 'object').slice().sort((a, b) => {
-      if (a.date === b.date) return String(a.id).localeCompare(String(b.id));
+      if (a.date === b.date) return 0; // Same day: keep the order in which entries were recorded.
       return a.date < b.date ? -1 : 1;
     });
   }
@@ -660,8 +664,10 @@
     const logs = _sortedLogs(records);
     for (let i = logs.length - 1; i >= 0; i--) {
       const log = logs[i];
-      const block = (Array.isArray(log.exercises) ? log.exercises : []).find(b => b && typeof b === 'object' && b.exerciseId === exerciseId);
-      if (block && Array.isArray(block.sets) && block.sets.length) return { log: log, block: block };
+      const blocks = (Array.isArray(log.exercises) ? log.exercises : [])
+        .filter(b => b && typeof b === 'object' && b.exerciseId === exerciseId && Array.isArray(b.sets) && b.sets.length);
+      if (blocks.length === 1) return { log: log, block: blocks[0], blocks: blocks };
+      if (blocks.length > 1) return { log: log, block: { exerciseId: exerciseId, sets: blocks.flatMap(b => b.sets) }, blocks: blocks };
     }
     return null;
   }
@@ -672,7 +678,7 @@
     })).filter(x => x.metric.value > 0);
     if (!scored.length) return null;
     scored.sort((a, b) => {
-      const wa = num(a.item.weight), wb = num(b.item.weight);
+      const wa = setNumber(a.item.weight), wb = setNumber(b.item.weight);
       if (wa !== wb) return wb - wa;
       return b.metric.value - a.metric.value;
     });
@@ -731,7 +737,7 @@
     }
 
     // e1rm weighted exercises: double progression
-    const weight = num(item.weight), reps = num(item.reps);
+    const weight = setNumber(item.weight), reps = setNumber(item.reps);
     const repMax = (planItem && planItem.repMax) || 12;
     const repMin = (planItem && planItem.repMin) || 8;
     const stepKg = 2;
@@ -936,6 +942,7 @@
 
   function cleanSetNumber(v, max) {
     if (v === null || v === undefined || v === '') return 0;
+    if (!isNumericInput(v)) return 0;
     const n = Number(v);
     if (!Number.isFinite(n) || n < 0) return 0;
     return n > max ? max : n;
@@ -1291,6 +1298,7 @@
     normalizeSyncConfig: normalizeSyncConfig,
     isValidDateStr: isValidDateStr,
     nonNeg: nonNeg,
+    setNumber: setNumber,
     touchRecords: touchRecords,
     makeId: makeId,
     parseOwnerRepo: parseOwnerRepo,

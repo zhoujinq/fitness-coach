@@ -1,6 +1,6 @@
 ---
 name: fitness-coach
-description: 健身教练 Skill（fitness-coach v0.1.2）。读取并更新 GitHub 上的健身记录 JSON（data/records.json），围绕周训练计划、逐组训练日志、身体数据、PR 榜、训练容量与 BMI 给出记录与渐进建议。当用户说「记一下今天训练」「帮我更新健身记录」「今天练了什么」「看看这周练了多少」「BMI 多少」「帮我安排下次练什么」时使用。
+description: 健身教练 Skill（fitness-coach v0.1.3）。读取并更新 GitHub 上的健身记录 JSON（data/records.json），围绕周训练计划、逐组训练日志、身体数据、PR 榜、训练容量与 BMI 给出记录与渐进建议。当用户说「记一下今天训练」「帮我更新健身记录」「今天练了什么」「看看这周练了多少」「BMI 多少」「帮我安排下次练什么」时使用。
 ---
 
 # 健身教练 Skill · fitness-coach
@@ -92,7 +92,7 @@ description: 健身教练 Skill（fitness-coach v0.1.2）。读取并更新 GitH
 
 ## 4. 操作流程：记录身体数据
 
-- 同一天只保留一条 measurement：若 `date` 相同则更新该条；否则新增。只更新用户提供的字段，其余保留原值 / `null`。
+- 同一天补充身体数据：若 `date` 相同且已填项目没有冲突，合并到该天最近一条记录，未提供的字段保留原值；若同一项目已有不同数值，页面会另存一条同日记录，保留双方数值。
 - 体重/体脂范围：体重 20–400 kg、体脂 2–70%；围度 10–250 cm（`validateRecords` 口径以页面为准）。
 - 写入后 `profile.weightKg` / `bodyFatPct` 可保持档案基线不改；页面用「最近 measurement」覆盖展示（`Core.effectiveProfile`）。如果用户要求修改长期档案，直接改 `profile` 并说明。
 - 写完调用 `C.touchRecords` 并推送；提醒用户页面里的 BMI 工具会按最新身体数据重置/同步。
