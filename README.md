@@ -5,7 +5,7 @@
 - 在线页面：<https://zhoujinq.github.io/fitness-coach/>
 - 代码仓库：<https://github.com/zhoujinq/fitness-coach>
 - 云端记录：<https://github.com/zhoujinq/fitness-coach/blob/main/data/records.json>
-- 当前版本：**v0.1.0**（MVP，2026-12-20）
+- 当前版本：**v0.1.1**（2026-12-26，边界加固与回归测试；MVP 首发 v0.1.0 于 2026-12-20）
 
 ## 给 Gavin 的初始档案
 
@@ -151,4 +151,5 @@ CHANGELOG.md            版本记录
 
 ## 版本
 
+- **v0.1.1**（2026-12-26）：修复负数、非数字、极值、无效日期和损坏本地数据导致的计算错误或页面空白，补充键盘切换标签与离线回归测试。
 - **v0.1.0**（2026-12-20）：MVP 首发。详见 [CHANGELOG.md](CHANGELOG.md)。

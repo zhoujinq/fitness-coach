@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>健身教练 · 增肌增力记录台 v0.1.0</title>
+<title>健身教练 · 增肌增力记录台 v0.1.1</title>
 <meta name="description" content="健身教练 AI Agent 工作台：周训练计划、训练日志、身体数据追踪、PR 榜与 BMI 联动计算器，记录存 GitHub JSON。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
@@ -208,6 +208,9 @@ button.kpi:hover{border-color:var(--accent)}
 .log-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
 .log-date{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--accent);white-space:nowrap}
 .log-title h3{font-size:13.5px;line-height:1.3;margin:0}
+/* Imported titles, notes and names may be long unbroken strings; wrap them instead of widening the page. */
+.pr-mini-name,.pr-mini-main,.log-title h3,.log-card .micro,.plan-ex-name,.plan-card h3,.ov-day strong,.ov-day p,.plan-focus,.plan-hint,.plan-lines,.insight h4,.insight p,.day-tag{overflow-wrap:anywhere;min-width:0}
+.day-tag{white-space:normal}
 .log-actions{display:flex;gap:4px;flex:none}
 .log-actions .btn{padding:2px 7px;font-size:10.5px;border-radius:5px}
 .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;width:100%;min-width:0}
@@ -552,7 +555,7 @@ dialog.modal-small{width:min(400px,calc(100vw - 24px))}
         <div class="brand-copy">
           <div class="brand-row">
             <h1 class="brand-name">健身教练</h1>
-            <span class="ver">v0.1.0</span>
+            <span class="ver">v0.1.1</span>
             <span class="brand-en">FITNESS COACH</span>
           </div>
           <p class="lede">增肌增力记录台 · 上半身优先 · 腿与握力 · 每周三练 · 记录寄存在 GitHub JSON</p>
@@ -765,7 +768,7 @@ dialog.modal-small{width:min(400px,calc(100vw - 24px))}
 </main>
 
 <footer class="footer wrap">
-  <span>健身教练 <span class="mono">v0.1.0</span> · MVP：周计划 / 训练日志 / 身体数据 / PR / BMI 联动</span>
+  <span>健身教练 <span class="mono">v0.1.1</span> · MVP：周计划 / 训练日志 / 身体数据 / PR / BMI 联动</span>
   <span>记录文件 <span class="mono">data/records.json</span> · GitHub Pages + Contents API · 训练量力而行，不适请停</span>
 </footer>
 
