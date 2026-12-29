@@ -1,4 +1,4 @@
-/* Fitness Coach v0.1.1 — UI controller, storage, logging dialogs and GitHub sync. */
+/* Fitness Coach v0.1.2 — UI controller, storage, logging dialogs and GitHub sync. */
 (function () {
   'use strict';
   const Core = window.FitnessCore;
@@ -1748,10 +1748,12 @@
     });
     $('#logExerciseEditor').addEventListener('click', e => {
       if (!logDraft) return;
+      // syncDraftFromDom rebuilds the draft from visible cards in document order.
+      // Use that index so repeated exercises in the same workout remain separate.
+      const clickedIndex = $$('#logExerciseEditor .log-ex-card').indexOf(e.target.closest('.log-ex-card'));
       if (e.target.closest('.remove-ex-btn')) {
-        const card = e.target.closest('.log-ex-card');
         syncDraftFromDom();
-        logDraft.exercises = logDraft.exercises.filter(b => b.exerciseId !== card.dataset.ex);
+        if (clickedIndex >= 0) logDraft.exercises.splice(clickedIndex, 1);
         renderLogEditorFromDraft();
         updateAddExerciseOptions();
         updateDraftPreview();
@@ -1762,7 +1764,7 @@
         const exId = card.dataset.ex;
         const ex = Core.getExercise(records, exId);
         syncDraftFromDom();
-        const block = logDraft.exercises.find(b => b.exerciseId === exId);
+        const block = logDraft.exercises[clickedIndex];
         if (block && ex) {
           const last = block.sets[block.sets.length - 1];
           block.sets.push(last ? Object.assign({}, last) : (ex.type === 'hold' ? { weight: 0, reps: 0, sec: 45 } : { weight: 0, reps: 8, sec: 0 }));
@@ -1776,7 +1778,7 @@
         const row = e.target.closest('.log-set-row');
         const idx = Number(row.dataset.setIndex);
         syncDraftFromDom();
-        const block = logDraft.exercises.find(b => b.exerciseId === card.dataset.ex);
+        const block = logDraft.exercises[clickedIndex];
         if (block) block.sets.splice(idx, 1);
         renderLogEditorFromDraft();
         updateDraftPreview();

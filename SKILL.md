@@ -1,6 +1,6 @@
 ---
 name: fitness-coach
-description: 健身教练 Skill（fitness-coach v0.1.0）。读取并更新 GitHub 上的健身记录 JSON（data/records.json），围绕周训练计划、逐组训练日志、身体数据、PR 榜、训练容量与 BMI 给出记录与渐进建议。当用户说「记一下今天训练」「帮我更新健身记录」「今天练了什么」「看看这周练了多少」「BMI 多少」「帮我安排下次练什么」时使用。
+description: 健身教练 Skill（fitness-coach v0.1.2）。读取并更新 GitHub 上的健身记录 JSON（data/records.json），围绕周训练计划、逐组训练日志、身体数据、PR 榜、训练容量与 BMI 给出记录与渐进建议。当用户说「记一下今天训练」「帮我更新健身记录」「今天练了什么」「看看这周练了多少」「BMI 多少」「帮我安排下次练什么」时使用。
 ---
 
 # 健身教练 Skill · fitness-coach

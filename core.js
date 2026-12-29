@@ -1,4 +1,4 @@
-/* Fitness Coach v0.1.1 — pure logic, seed data and GitHub Contents API helpers.
+/* Fitness Coach v0.1.2 — pure logic, seed data and GitHub Contents API helpers.
    Works as a browser global (window.FitnessCore) and as a CommonJS module for Node tests. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const APP_VERSION = '0.1.1';
+  const APP_VERSION = '0.1.2';
   const SCHEMA_VERSION = 1;
   const STORAGE_KEYS = {
     records: 'fitness-coach-records-v1',
@@ -569,9 +569,16 @@
   /** Profile overlaid with the latest non-empty body measurements. */
   function effectiveProfile(records) {
     const p = (records && records.profile) || {};
-    const latest = latestMeasurement(records);
-    const weightKg = latest && num(latest.weightKg) > 0 ? num(latest.weightKg) : num(p.weightKg);
-    const bodyFatPct = latest && num(latest.bodyFatPct) > 0 ? num(latest.bodyFatPct) : num(p.bodyFatPct);
+    const measurements = sortedMeasurements(records);
+    const latestValue = field => {
+      for (let i = measurements.length - 1; i >= 0; i--) {
+        const value = num(measurements[i][field]);
+        if (value > 0) return value;
+      }
+      return num(p[field]);
+    };
+    const weightKg = latestValue('weightKg');
+    const bodyFatPct = latestValue('bodyFatPct');
     const heightCm = num(p.heightCm);
     return Object.assign({}, p, {
       heightCm: heightCm,
@@ -683,7 +690,16 @@
   function suggestNext(records, exerciseId, planItem) {
     const exercise = getExercise(records, exerciseId);
     if (!exercise) return { text: '—', lastText: '—', hasHistory: false };
-    const found = findLatestExerciseBlock(records, exerciseId);
+    let found = null;
+    // Combine all blocks of this exercise in the most recent session that recorded it.
+    const logs = _sortedLogs(records);
+    for (let i = logs.length - 1; i >= 0; i--) {
+      const blocks = (Array.isArray(logs[i].exercises) ? logs[i].exercises : [])
+        .filter(b => b && typeof b === 'object' && b.exerciseId === exerciseId && Array.isArray(b.sets) && b.sets.length);
+      if (!blocks.length) continue;
+      found = { log: logs[i], block: blocks.length === 1 ? blocks[0] : { exerciseId: exerciseId, sets: blocks.flatMap(b => b.sets) } };
+      break;
+    }
     if (!found) {
       const hint = planItem && planItem.loadHint ? planItem.loadHint : '按计划起始重量';
       return { text: '首次：' + hint, lastText: '暂无记录', hasHistory: false };
